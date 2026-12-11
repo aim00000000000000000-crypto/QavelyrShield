@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project from QavelyrShield.zip
+        run: |
+          rm -rf proj && mkdir proj
+          unzip -q QavelyrShield.zip -d proj
+          echo "PROJ=$(find proj -name settings.gradle.kts -printf '%h\n' | head -1)" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QavelyrShield-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/app-debug.apk
